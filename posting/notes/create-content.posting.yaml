@@ -1,0 +1,13 @@
+name: create content
+method: POST
+url: ${BASE_URL}/notes
+body:
+  content: |-
+    {
+      "title":"first note title",
+      "content":"this is the first note content"
+    }
+  content_type: application/json
+headers:
+  - name: Authorization
+    value: Bearer ${API_TOKEN}

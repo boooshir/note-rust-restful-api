@@ -1,0 +1,5 @@
+name: get users
+url: ${BASE_URL}/users
+headers:
+  - name: Authorization
+    value: Bearer ${API_TOKEN}

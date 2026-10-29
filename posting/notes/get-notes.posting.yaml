@@ -1,0 +1,5 @@
+name: get notes
+url: ${BASE_URL}/notes
+headers:
+  - name: Authorization
+    value: Bearer ${API_TOKEN}

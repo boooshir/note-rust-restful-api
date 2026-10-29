@@ -1,0 +1,12 @@
+name: register
+description: create new user
+method: POST
+url: ${BASE_URL}/auth/register
+body:
+  content: |-
+    {
+      "email":"boshir@mail.com",
+      "password":"12345678",
+      "name":"boshir"
+    }
+  content_type: application/json

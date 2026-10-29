@@ -1,0 +1,13 @@
+name: login
+description: test login
+method: POST
+url: ${BASE_URL}/auth/login
+body:
+  content: |-
+    {
+      "email":"test@mail.com",
+      "password": "12345678"
+    }
+  content_type: application/json
+captures:
+  API_TOKEN: token
