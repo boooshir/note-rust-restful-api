@@ -90,19 +90,21 @@ pub async fn login_user(
         .await
         .map_err(AppError::SqlxError)?
         .ok_or_else(|| AppError::Unauthorized("Invalid email or password".to_string()))?;
-
     if !user.is_active {
         return Err(AppError::Forbidden("User account is disabled".to_string()));
     }
-
+    println!("user id: {}", user.id);
     // 2. fetch associate account credential
-    let account = sqlx::query_as::<_,Account>("SELECT id, user_id, provider_id, password_hash, updated_at FROM accounts WHERE user_id = $1 AND provider_id = 'email'")
+    let query = "SELECT id, user_id, provider_id, password_hash, created_at, updated_at FROM accounts WHERE user_id = $1 AND provider_id = 'email'";
+
+    let account = sqlx::query_as::<_, Account>(query)
         .bind(user.id)
         .fetch_optional(pool)
         .await
         .map_err(AppError::SqlxError)?
         .ok_or_else(|| AppError::Unauthorized("Invalid email or password".to_string()))?;
 
+    println!("this code run after fetch account");
     // 3. Verify password
     let is_valid = verify_password(&payload.password, &account.password_hash)?;
     if !is_valid {
