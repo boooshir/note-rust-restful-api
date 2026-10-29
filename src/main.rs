@@ -4,29 +4,36 @@ mod error;
 mod handlers;
 mod middleware;
 mod models;
+mod routes;
 mod services;
 
-use axum::{
-    Extension, Router,
-    routing::{get, patch, post},
-};
 use std::net::SocketAddr;
-use tower_http::{cors::CorsLayer, trace::TraceLayer};
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
-
-use crate::{
-    config::Config,
-    db::init_db,
-    handlers::{
-        auth_handler::{login_handler, register_handler},
-        note_handler::{create_note, get_notes, soft_delete_note, update_note},
-    },
+use tracing_subscriber::{
+    fmt::{format::FmtSpan, time::FormatTime},
+    layer::SubscriberExt,
+    util::SubscriberInitExt,
 };
+
+use crate::{config::Config, db::init_db, routes::create_route};
 
 #[derive(Clone)]
 pub struct AppState {
     pub pool: sqlx::PgPool,
     pub jwt_secret: String,
+}
+
+struct MicrosecondTimer;
+impl FormatTime for MicrosecondTimer {
+    fn format_time(&self, w: &mut tracing_subscriber::fmt::format::Writer<'_>) -> std::fmt::Result {
+        let now = std::time::SystemTime::now();
+        if let Ok(duration) = now.duration_since(std::time::SystemTime::UNIX_EPOCH) {
+            // Extracts exact seconds and microsecond fragments (.######)
+            let secs = duration.as_secs();
+            let micros = duration.subsec_micros();
+            return write!(w, "{}.{:06}", secs, micros);
+        }
+        write!(w, "unknown-time")
+    }
 }
 
 #[tokio::main]
@@ -36,7 +43,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             tracing_subscriber::EnvFilter::try_from_default_env()
                 .unwrap_or_else(|_| "my_api=debug,tower_http=debug".into()),
         )
-        .with(tracing_subscriber::fmt::layer())
+        .with(
+            tracing_subscriber::fmt::layer()
+                .with_timer(MicrosecondTimer)
+                .with_span_events(FmtSpan::CLOSE),
+        )
         .init();
 
     let config = Config::init();
@@ -52,19 +63,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // let jwt_secret = config.jwt_secret.clone();
 
-    let app = Router::new()
-        .route("/health", get(|| async { "Ok" }))
-        .route("/api/auth/register", post(register_handler))
-        .route("/api/auth/login", post(login_handler))
-        .route("/api/notes", get(get_notes).post(create_note))
-        .route(
-            "/api/notes/{id}",
-            patch(update_note).delete(soft_delete_note),
-        )
-        .layer(Extension(state.jwt_secret.clone()))
-        .with_state(state)
-        .layer(TraceLayer::new_for_http())
-        .layer(CorsLayer::permissive());
+    // let app = Router::new()
+    //     .route("/health", get(|| async { "Ok" }))
+    //     .route("/api/auth/register", post(register_handler))
+    //     .route("/api/auth/login", post(login_handler))
+    //     .route("/api/users", get(get_users))
+    //     .route("/api/notes", get(get_notes).post(create_note))
+    //     .route(
+    //         "/api/notes/{id}",
+    //         patch(update_note).delete(soft_delete_note),
+    //     )
+    //     .layer(Extension(state.jwt_secret.clone()))
+    //     .with_state(state)
+    //     .layer(TraceLayer::new_for_http())
+    //     .layer(CorsLayer::permissive());
+    let app = create_route(state);
 
     let addr: SocketAddr = config.server_addr.parse()?;
     tracing::info!("Server listening on http://{}", addr);
