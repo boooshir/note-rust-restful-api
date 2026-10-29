@@ -1,1 +1,3 @@
 /target
+.env 
+posting/posting.local.env
