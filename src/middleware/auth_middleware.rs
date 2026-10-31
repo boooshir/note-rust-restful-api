@@ -3,7 +3,7 @@ use axum::{
     http::{header::AUTHORIZATION, request::Parts},
 };
 
-use crate::{error::AppError, models::user::Claims, services::auth_service::verify_jwt};
+use crate::{error::AppError, models::user_model::Claims, services::auth_service::verify_jwt};
 
 #[derive(Debug, Clone)]
 pub struct AuthUser(pub Claims);
