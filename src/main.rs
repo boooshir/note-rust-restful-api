@@ -1,6 +1,7 @@
 mod config;
 mod db;
 mod error;
+mod extractor;
 mod handlers;
 mod middleware;
 mod models;
