@@ -10,4 +10,4 @@ body:
     }
   content_type: application/json
 captures:
-  API_TOKEN: token
+  API_TOKEN: data.token
