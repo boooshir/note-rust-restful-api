@@ -11,6 +11,7 @@ pub enum AppError {
     SqlxError(sqlx::Error),
     InternalServerError(String),
     BadRequest(String),
+    ValidationError(serde_json::Value),
     Unauthorized(String),
     Forbidden(String),
     NotFound(String),
@@ -28,30 +29,48 @@ impl From<sqlx::Error> for AppError {
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let (status, error_message) = match self {
+        let (status, body) = match self {
             AppError::SqlxError(ref e) => {
                 tracing::error!("Database error : {:?}", e);
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    "Internal database error".to_string(),
+                    json!({"success": false, "error": "Internal database error".to_string()}),
                 )
             }
             AppError::InternalServerError(msg) => {
                 tracing::error!("Internal error: {}", msg);
-                (StatusCode::INTERNAL_SERVER_ERROR, msg)
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    json!({"success": false, "error": msg}),
+                )
             }
-            AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg),
-            AppError::Unauthorized(msg) => (StatusCode::UNAUTHORIZED, msg),
-            AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg),
-            AppError::NotFound(msg) => (StatusCode::NOT_FOUND, msg),
-            AppError::Conflict(msg) => (StatusCode::CONFLICT, msg),
+            AppError::BadRequest(msg) => (
+                StatusCode::BAD_REQUEST,
+                json!({"success": false, "error": msg}),
+            ),
+            AppError::ValidationError(json_value) => (
+                StatusCode::BAD_REQUEST,
+                json_value, // <-- Returns the raw structured JSON directly without escaping!
+            ),
+            AppError::Unauthorized(msg) => (
+                StatusCode::UNAUTHORIZED,
+                json!({"success": false, "error": msg}),
+            ),
+            AppError::Forbidden(msg) => (
+                StatusCode::FORBIDDEN,
+                json!({"success": false, "error": msg}),
+            ),
+            AppError::NotFound(msg) => (
+                StatusCode::NOT_FOUND,
+                json!({"success": false, "error": msg}),
+            ),
+            AppError::Conflict(msg) => (
+                StatusCode::CONFLICT,
+                json!({"success": false, "error": msg}),
+            ),
         };
 
-        let body = Json(json!({
-            "error": error_message
-        }));
-
-        (status, body).into_response()
+        (status, Json(body)).into_response()
     }
 }
 
