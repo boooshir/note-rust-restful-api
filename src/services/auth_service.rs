@@ -5,7 +5,7 @@ use uuid::Uuid;
 use crate::{
     db::DbPool,
     error::{AppError, AppResult},
-    models::user::{Account, Claims, LoginRequest, RegisterRequest, User, UserResponse},
+    models::user_model::{Account, Claims, LoginRequest, RegisterRequest, User, UserResponse},
     services::password::{hash_password, verify_password},
 };
 
