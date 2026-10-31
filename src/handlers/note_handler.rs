@@ -8,14 +8,18 @@ use uuid::Uuid;
 use crate::{
     AppState,
     error::{AppError, AppResult},
+    extractor::validated_json::ValidatedJson,
     middleware::auth_middleware::AuthUser,
-    models::note::{CreateNoteRequest, Note, UpdateNoteRequest},
+    models::{
+        note_model::{CreateNoteRequest, Note, UpdateNoteRequest},
+        response_model::ApiResponse,
+    },
 };
 
 pub async fn get_notes(
     State(state): State<AppState>,
     AuthUser(claims): AuthUser,
-) -> AppResult<Json<Vec<Note>>> {
+) -> AppResult<Json<ApiResponse<Vec<Note>>>> {
     let notes = sqlx::query_as::<_, Note>(
         r#"
         SELECT id, user_id, title, content, created_at, updated_at, deleted_at
@@ -29,14 +33,14 @@ pub async fn get_notes(
     .await
     .map_err(AppError::SqlxError)?;
 
-    Ok(Json(notes))
+    Ok(Json(ApiResponse::success(notes)))
 }
 
 pub async fn create_note(
     State(state): State<AppState>,
     AuthUser(claims): AuthUser,
-    Json(payload): Json<CreateNoteRequest>,
-) -> AppResult<Json<Note>> {
+    ValidatedJson(payload): ValidatedJson<CreateNoteRequest>,
+) -> AppResult<Json<ApiResponse<Note>>> {
     let note_id = Uuid::now_v7();
     let now = Utc::now();
 
@@ -56,15 +60,15 @@ pub async fn create_note(
     .fetch_one(&state.pool)
     .await
     .map_err(AppError::SqlxError)?;
-    Ok(Json(note))
+    Ok(Json(ApiResponse::success(note)))
 }
 
 pub async fn update_note(
     State(state): State<AppState>,
     AuthUser(claims): AuthUser,
     Path(note_id): Path<Uuid>,
-    Json(payload): Json<UpdateNoteRequest>,
-) -> AppResult<Json<Note>> {
+    ValidatedJson(payload): ValidatedJson<UpdateNoteRequest>,
+) -> AppResult<Json<ApiResponse<Note>>> {
     let now = Utc::now();
 
     let note = sqlx::query_as::<_, Note>(
@@ -100,14 +104,14 @@ pub async fn update_note(
     .await
     .map_err(AppError::SqlxError)?;
 
-    Ok(Json(update_note))
+    Ok(Json(ApiResponse::success(update_note)))
 }
 
 pub async fn soft_delete_note(
     State(state): State<AppState>,
     AuthUser(claims): AuthUser,
     Path(note_id): Path<Uuid>,
-) -> AppResult<Json<serde_json::Value>> {
+) -> AppResult<Json<ApiResponse<serde_json::Value>>> {
     let now = Utc::now();
 
     let note = sqlx::query_as::<_, Note>(
@@ -132,7 +136,7 @@ pub async fn soft_delete_note(
         .await
         .map_err(AppError::SqlxError)?;
 
-    Ok(Json(
+    Ok(Json(ApiResponse::success(
         serde_json::json!({"message": "Not successfully deleted"}),
-    ))
+    )))
 }

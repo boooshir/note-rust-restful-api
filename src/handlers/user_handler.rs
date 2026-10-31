@@ -4,7 +4,7 @@ use crate::{
     AppState,
     error::{AppError, AppResult},
     middleware::auth_middleware::{AuthUser, require_admin},
-    models::user::User,
+    models::user_model::User,
 };
 
 pub async fn get_users(
